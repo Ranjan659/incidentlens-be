@@ -67,9 +67,37 @@ model Incident {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
+  incidentEvent IncidentEvent[]
+
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
   @@index([status])
   @@map("incidents")
+}
+
+enum IncidentEventType {
+  STATE_CHANGE
+  COMMENT
+  SYSTEM_ALERT
+  CORRELATION_HINT
+  POST_MORTEM_UPDATE
+
+  @@map("incident_event_type")
+}
+
+model IncidentEvent {
+  id         String            @id @default(uuid())
+  incidentId String
+  type       IncidentEventType
+  actor      String // e.g., "system", "user-123", "github-webhook"
+  message    String
+  metadata   Json? // For structured data like { oldStatus: "INVESTIGATING", newStatus: "MITIGATED" }
+  createdAt  DateTime          @default(now())
+
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@index([incidentId])
+  @@index([createdAt])
+  @@map("incident_events")
 }
