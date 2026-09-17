@@ -3,12 +3,15 @@ import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 import { EnvConfig } from './config/env.validation';
+import { ZodExceptionFilter } from './common/filters/zod-expection.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter(),
   );
+
+  app.useGlobalFilters(new ZodExceptionFilter())
 
   const configService = app.get<ConfigService<EnvConfig, true>>(ConfigService);
   
