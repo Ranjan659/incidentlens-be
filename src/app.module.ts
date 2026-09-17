@@ -7,6 +7,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { UsersModule } from './users/users.module';
 import { IncidentsModule } from './incidents/incidents.module';
+import { IncidentEventsModule } from './incident-events/incident-events.module';
 
 @Module({
   imports: [
@@ -25,7 +26,8 @@ import { IncidentsModule } from './incidents/incidents.module';
     PrismaModule,
     OrganizationsModule,
     UsersModule,
-    IncidentsModule
+    IncidentsModule,
+    IncidentEventsModule
   ],
   controllers: [AppController],
   providers: [AppService],
