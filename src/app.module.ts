@@ -4,6 +4,7 @@ import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
 import { envSchema } from './config/env.validation';
 import { PrismaModule } from './prisma/prisma.module';
+import { OrganizationsModule } from './organizations/organizations.module';
 
 @Module({
   imports: [
@@ -19,7 +20,8 @@ import { PrismaModule } from './prisma/prisma.module';
         return parsed.data;
       }
     }),
-    PrismaModule
+    PrismaModule,
+    OrganizationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
