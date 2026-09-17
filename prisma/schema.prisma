@@ -13,7 +13,8 @@ model Organization {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users User[]
+  users     User[]
+  incidents Incident[]
 
   @@map("organizations")
 }
@@ -36,4 +37,39 @@ model User {
 enum UserRole {
   ADMIN
   MEMBER
+}
+
+enum IncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+
+  @@map("incident_severity")
+}
+
+enum IncidentStatus {
+  INVESTIGATING
+  MITIGATED
+  RESOLVED
+  POST_MORTEM
+
+  @@map("incident_status")
+}
+
+model Incident {
+  id             String           @id @default(uuid())
+  title          String
+  description    String?
+  severity       IncidentSeverity @default(MEDIUM)
+  status         IncidentStatus   @default(INVESTIGATING)
+  organizationId String
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([status])
+  @@map("incidents")
 }
