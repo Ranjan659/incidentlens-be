@@ -57,4 +57,48 @@ export class IncidentsService {
     }
     return incident;
   }
+
+  async updateStatus(
+    id:string,
+    organizationId: string,
+    newStatus: 'INVESTIGATING' | 'MITIGATED' | 'RESOLVED' | 'POST_MORTEM',
+    actor: string ='system'
+  ){
+    // 1. Verify ownership first
+    const incident = await this.prisma.incident.findFirst({
+      where:{
+        id, organizationId
+      }
+    })
+
+    if(!incident){
+      throw new NotFoundException(`Incident with ID ${id} not found in this organization`)
+    }
+
+    if(incident.status === newStatus){
+      return incident;
+    }
+    const [updatedIncident, newEvent] = await this.prisma.$transaction([
+      this.prisma.incident.update({
+        where: {
+          id
+        }, 
+        data: {status: newStatus}
+      }),
+
+      // Automatically create a timline event
+      this.prisma.incidentEvent.create({
+        data: {
+          incidentId: id,
+          type: 'STATE_CHANGE',
+          actor,
+          message: `Status changed from ${incident.status} to ${newStatus}`,
+          metadata: {oldStatus: incident.status, newStatus}
+        }
+      })
+    ]);
+
+    return {incident: updatedIncident, event: newEvent}
+    
+  }
 }
