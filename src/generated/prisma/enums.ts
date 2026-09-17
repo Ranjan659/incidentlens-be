@@ -35,3 +35,14 @@ export const IncidentStatus = {
 } as const
 
 export type IncidentStatus = (typeof IncidentStatus)[keyof typeof IncidentStatus]
+
+
+export const IncidentEventType = {
+  STATE_CHANGE: 'STATE_CHANGE',
+  COMMENT: 'COMMENT',
+  SYSTEM_ALERT: 'SYSTEM_ALERT',
+  CORRELATION_HINT: 'CORRELATION_HINT',
+  POST_MORTEM_UPDATE: 'POST_MORTEM_UPDATE'
+} as const
+
+export type IncidentEventType = (typeof IncidentEventType)[keyof typeof IncidentEventType]
