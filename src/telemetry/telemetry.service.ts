@@ -7,13 +7,14 @@ import {
 import { ClientKafka } from '@nestjs/microservices';
 import { Kafka, Admin, Consumer, Producer } from 'kafkajs';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { CorrelationService } from '../correlation/correlation.service';
 
 @Injectable()
 export class TelemetryService implements OnModuleInit, OnModuleDestroy {
   private admin: Admin;
   private consumer: Consumer;
   private producer: Producer;
-  constructor() {
+  constructor(private readonly correlationService: CorrelationService) {
     // Initialize a dedicated Admin Client for topic management
 
     const kafka = new Kafka({
@@ -98,6 +99,8 @@ export class TelemetryService implements OnModuleInit, OnModuleDestroy {
 
 async processTelemetryEvent(data: any) {
     // Future: correlation logic goes here
+
+    await this.correlationService.processTelemetry(data);
   }
 
 }

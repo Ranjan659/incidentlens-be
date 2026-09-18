@@ -16,7 +16,7 @@ exporters:
     brokers:
       - kafka:9092
     topic: telemetry.events
-    encoding: otlp_json  # <-- CHANGED FROM 'json' TO 'otlp_json'
+    encoding: otlp_json
   
   debug:
     verbosity: detailed

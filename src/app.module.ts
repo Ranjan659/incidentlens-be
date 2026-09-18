@@ -9,6 +9,7 @@ import { UsersModule } from './users/users.module';
 import { IncidentsModule } from './incidents/incidents.module';
 import { IncidentEventsModule } from './incident-events/incident-events.module';
 import { TelemetryModule } from './telemetry/telemetry.module';
+import { CorrelationModule } from './correlation/correlation.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { TelemetryModule } from './telemetry/telemetry.module';
     IncidentsModule,
     IncidentEventsModule,
     TelemetryModule,
+    CorrelationModule
   ],
   controllers: [AppController],
   providers: [AppService],
