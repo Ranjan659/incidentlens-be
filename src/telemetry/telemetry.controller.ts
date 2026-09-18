@@ -1,5 +1,5 @@
 import { Controller, Post, Body } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { EventPattern, Payload } from '@nestjs/microservices';
 import { TelemetryService } from './telemetry.service';
 
 @Controller('telemetry')
@@ -14,7 +14,7 @@ export class TelemetryController {
   }
 
   // Kafka Consumer Listener
-  @MessagePattern('telemetry.events')
+  @EventPattern('telemetry.events')
   handleTelemetryEvent(@Payload() data: any) {
     return this.telemtryService.processTelemetryEvent(data);
   }

@@ -30,8 +30,6 @@ export class TelemetryService implements OnModuleInit, OnModuleDestroy {
     // 2. Ensure the topic exists
     await this.ensureTopicExists('telemetry.events');
 
-    // 3. Subscribe to the telemetry topic
-    this.kafkaClient.subscribeToResponseOf('telemetry.events');
     await this.kafkaClient.connect();
 
     console.log('Kafka connected and topics verified');
@@ -68,11 +66,7 @@ export class TelemetryService implements OnModuleInit, OnModuleDestroy {
   }
 
   async emitTelemetryEvent(payload: any) {
-    return this.kafkaClient.emit('telemetry.events', {
-      key: 'telemetry-ingestion',
-      value: payload,
-      timestamp: Date.now().toString(),
-    });
+    return this.kafkaClient.emit('telemetry.events', payload);
   }
 
   // Consumer: Process incoming telemetry events
