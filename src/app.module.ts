@@ -8,26 +8,30 @@ import { OrganizationsModule } from './organizations/organizations.module';
 import { UsersModule } from './users/users.module';
 import { IncidentsModule } from './incidents/incidents.module';
 import { IncidentEventsModule } from './incident-events/incident-events.module';
+import { TelemetryModule } from './telemetry/telemetry.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      validate: (config:Record<string, unknown>)=>{
+      validate: (config: Record<string, unknown>) => {
         const parsed = envSchema.safeParse(config);
-        if(!parsed.success){
+        if (!parsed.success) {
           console.error('❌ Invalid environment variables:');
           console.error(parsed.error.flatten().fieldErrors);
-          throw new Error('Environment validation failed. Check your .env file.');
+          throw new Error(
+            'Environment validation failed. Check your .env file.',
+          );
         }
         return parsed.data;
-      }
+      },
     }),
     PrismaModule,
     OrganizationsModule,
     UsersModule,
     IncidentsModule,
-    IncidentEventsModule
+    IncidentEventsModule,
+    TelemetryModule,
   ],
   controllers: [AppController],
   providers: [AppService],
