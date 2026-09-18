@@ -5,39 +5,61 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { ClientKafka } from '@nestjs/microservices';
-import { Kafka, Admin } from 'kafkajs';
+import { Kafka, Admin, Consumer, Producer } from 'kafkajs';
 import { PrismaService } from 'src/prisma/prisma.service';
 
 @Injectable()
 export class TelemetryService implements OnModuleInit, OnModuleDestroy {
   private admin: Admin;
-  constructor(
-    @Inject('KAFKA_SERVICE') private readonly kafkaClient: ClientKafka,
-    private readonly prisma: PrismaService,
-  ) {
+  private consumer: Consumer;
+  private producer: Producer;
+  constructor() {
     // Initialize a dedicated Admin Client for topic management
 
     const kafka = new Kafka({
       brokers: [process.env.KAFKA_BROKERS || 'localhost:9092'],
     });
     this.admin = kafka.admin();
+    this.consumer = kafka.consumer({groupId: 'incidentlens-telemetry-consumer'});
+    this.producer = kafka.producer()
   }
 
   async onModuleInit() {
-    // 1. Connect the Admin client
+    // 1. Connect Admin and ensure topic exists
     await this.admin.connect();
-
-    // 2. Ensure the topic exists
     await this.ensureTopicExists('telemetry.events');
 
-    await this.kafkaClient.connect();
+    // 2. Connect Producer and Consumer
+    await this.producer.connect();
+    await this.consumer.connect();
 
-    console.log('Kafka connected and topics verified');
+    // 3. Subscribe to the topic
+    await this.consumer.subscribe({ topic: 'telemetry.events', fromBeginning: false });
+
+    // 4. Start consuming messages
+    await this.consumer.run({
+        eachMessage: async({message})=>{
+            const value = message.value?.toString();
+            if(value){
+                try{
+                    const data = JSON.parse(value);
+                    console.log('✅ Kafka Consumer received telemetry events', data);
+                    await this.processTelemetryEvent(data)
+                }catch(err){
+                    console.error('❌ Failed to parse Kafka message', err)
+                }
+            }
+        }
+    })
+    
+
+   console.log('✅ Kafka connected, topic verified, and consumer running');
   }
 
   async onModuleDestroy() {
-    // Gracefully disconnect both clients to prevent resource leaks
-    await this.kafkaClient.close();
+    // Graceful shutdown
+    await this.producer.disconnect();
+    await this.consumer.disconnect();
     await this.admin.disconnect();
   }
 
@@ -66,16 +88,16 @@ export class TelemetryService implements OnModuleInit, OnModuleDestroy {
   }
 
   async emitTelemetryEvent(payload: any) {
-    return this.kafkaClient.emit('telemetry.events', payload);
+    // Native producer send (no RxJS traps)
+    await this.producer.send({
+      topic: 'telemetry.events',
+      messages: [{ value: JSON.stringify(payload) }],
+    });
+    console.log('✅ Producer: Message successfully sent to Kafka');
   }
 
-  // Consumer: Process incoming telemetry events
-  // The @MessagePattern decorator will be used in the controller
-  async processTelemetryEvent(data: any) {
-    console.log('Kakfa consumer received telemetry event: ', data);
-
-    // In the future, this will correlate the event and attach it to an incident.
-    // For now, we just log it to prove the pipeline works.
-    return { status: 'processed', data };
+async processTelemetryEvent(data: any) {
+    // Future: correlation logic goes here
   }
+
 }
