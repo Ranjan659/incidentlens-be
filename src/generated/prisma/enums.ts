@@ -42,7 +42,8 @@ export const IncidentEventType = {
   COMMENT: 'COMMENT',
   SYSTEM_ALERT: 'SYSTEM_ALERT',
   CORRELATION_HINT: 'CORRELATION_HINT',
-  POST_MORTEM_UPDATE: 'POST_MORTEM_UPDATE'
+  POST_MORTEM_UPDATE: 'POST_MORTEM_UPDATE',
+  AI_HYPOTHESIS: 'AI_HYPOTHESIS'
 } as const
 
 export type IncidentEventType = (typeof IncidentEventType)[keyof typeof IncidentEventType]

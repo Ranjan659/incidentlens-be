@@ -26,7 +26,7 @@ services:
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.108.0
     container_name: incidentlens-otel-collector
-    restart: on-failure  # <-- ADD THIS LINE
+    restart: on-failure 
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
     volumes:
       - ./infrastructure/otel/otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml
