@@ -1,13 +1,24 @@
-import {z} from 'zod';
+import { z } from 'zod';
 
 export const envSchema = z.object({
-    NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-    PORT: z.coerce.number().positive().default(3000),
-    HOST: z.string().default('0.0.0.0'),
+  NODE_ENV: z
+    .enum(['development', 'production', 'test'])
+    .default('development'),
+  PORT: z.coerce.number().positive().default(3000),
+  HOST: z.string().default('0.0.0.0'),
 
-    // Database (Required for prisma + Neon)
-    DATABASE_URL : z.string().url().startsWith('postgresql://', 'DATABASE_URL must be a valid postgres URL'),
-    DIRECT_URL : z.string().url().startsWith('postgresql://', 'DIRECT_URL must be a valid postgres URL')
-})
+  // Database (Required for prisma + Neon)
+  DATABASE_URL: z
+    .string()
+    .url()
+    .startsWith('postgresql://', 'DATABASE_URL must be a valid postgres URL'),
+  DIRECT_URL: z
+    .string()
+    .url()
+    .startsWith('postgresql://', 'DIRECT_URL must be a valid postgres URL'),
 
-export type EnvConfig = z.infer<typeof envSchema>
+  OPENROUTER_API_KEY: z.string().min(1),
+  OPENROUTER_MODEL: z.string().default('anthropic/claude-3-haiku-20240307'),
+});
+
+export type EnvConfig = z.infer<typeof envSchema>;
