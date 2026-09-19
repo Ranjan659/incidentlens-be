@@ -82,6 +82,7 @@ enum IncidentEventType {
   SYSTEM_ALERT
   CORRELATION_HINT
   POST_MORTEM_UPDATE
+  AI_HYPOTHESIS
 
   @@map("incident_event_type")
 }
