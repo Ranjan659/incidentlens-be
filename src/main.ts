@@ -2,6 +2,8 @@ import 'dotenv/config';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
+import cors from '@fastify/cors';
+
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 import { EnvConfig } from './config/env.validation';
@@ -12,6 +14,13 @@ async function bootstrap() {
     AppModule,
     new FastifyAdapter(),
   );
+
+    await app.register(cors, {
+    origin: 'http://localhost:3001',
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true,
+  });
 
   app.useGlobalFilters(new ZodExceptionFilter())
 
