@@ -1,20 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import OpenAI from 'openai';
 import { zodResponseFormat } from 'openai/helpers/zod';
-import { z } from 'zod';
 import { ConfigService } from '@nestjs/config';
 import { EnvConfig } from '../config/env.validation';
+import {AiHypothesisSchema, AiHypothesis} from './dto/ai-schema.dto'
 
-// Strict schema for the AI's response
-export const AiHypothesisSchema = z.object({
-  hypothesis: z.string().describe('A concise, evidence-based root cause hypothesis.'),
-  confidence: z.enum(['HIGH', 'MEDIUM', 'LOW']).describe('Confidence level based on available evidence.'),
-  supportingEvidence: z.array(z.string()).describe('Specific facts from the timeline that support this hypothesis.'),
-  contradictingEvidence: z.array(z.string()).describe('Any facts that contradict this hypothesis, or empty array if none.'),
-  nextSteps: z.array(z.string()).describe('Actionable, specific next steps for the investigating engineer.'),
-});
 
-export type AiHypothesis = z.infer<typeof AiHypothesisSchema>;
 
 @Injectable()
 export class AiService {
