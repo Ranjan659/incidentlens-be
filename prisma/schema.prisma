@@ -102,3 +102,41 @@ model IncidentEvent {
   @@index([createdAt])
   @@map("incident_events")
 }
+
+enum MetricType {
+  HISTOGRAM
+  COUNTER
+  GAUGE
+
+  @@map("metric_type")
+}
+
+model MetricDefinition {
+  id          String     @id @default(uuid())
+  name        String     @unique // e.g., "http.request.duration", "http.errors.total"
+  description String?
+  type        MetricType
+  unit        String? // e.g., "ms", "bytes", "requests"
+  createdAt   DateTime   @default(now())
+
+  dataPoints MetricDataPoint[]
+
+  @@map("metric_definitions")
+}
+
+model MetricDataPoint {
+  id             String   @id @default(uuid())
+  metricId       String
+  value          Float
+  timestamp      DateTime
+  organizationId String
+
+  // Labels/tags for filtering (e.g., service="payment-gateway", status="500")
+  labels Json? // { "service": "payment-gateway", "method": "POST", "status": "500" }
+
+  metric MetricDefinition @relation(fields: [metricId], references: [id], onDelete: Cascade)
+
+  @@index([metricId, timestamp])
+  @@index([organizationId, timestamp])
+  @@map("metric_data_points")
+}
