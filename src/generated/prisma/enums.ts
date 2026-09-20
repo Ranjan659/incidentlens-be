@@ -47,3 +47,12 @@ export const IncidentEventType = {
 } as const
 
 export type IncidentEventType = (typeof IncidentEventType)[keyof typeof IncidentEventType]
+
+
+export const MetricType = {
+  HISTOGRAM: 'HISTOGRAM',
+  COUNTER: 'COUNTER',
+  GAUGE: 'GAUGE'
+} as const
+
+export type MetricType = (typeof MetricType)[keyof typeof MetricType]

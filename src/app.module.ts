@@ -11,6 +11,7 @@ import { IncidentEventsModule } from './incident-events/incident-events.module';
 import { TelemetryModule } from './telemetry/telemetry.module';
 import { CorrelationModule } from './correlation/correlation.module';
 import { AiModule } from './ai/ai.module';
+import { MetricsModule } from './metrics/metrics.module';
 
 @Module({
   imports: [
@@ -35,8 +36,8 @@ import { AiModule } from './ai/ai.module';
     IncidentEventsModule,
     TelemetryModule,
     CorrelationModule,
-    AiModule
-  ],
+    AiModule,
+  MetricsModule  ],
   controllers: [AppController],
   providers: [AppService],
 })

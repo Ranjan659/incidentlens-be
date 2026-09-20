@@ -1,18 +1,25 @@
 import { Injectable } from '@nestjs/common';
 import { IncidentsService } from '../incidents/incidents.service';
 import { IncidentEventsService } from '../incident-events/incident-events.service';
+import { MetricsService } from 'src/metrics/metrics.service';
 
 @Injectable()
 export class CorrelationService {
   constructor(
     private readonly incidentsService: IncidentsService,
     private readonly incidentEventsService: IncidentEventsService,
+    private readonly metricsService: MetricsService,
   ) {}
 
   async processTelemetry(payload: any) {
     // 1. Extract basic info from the OTel payload
     const resourceAttrs = payload.resourceSpans?.[0]?.resource?.attributes || [];
     const orgId = this.getAttrValue(resourceAttrs, 'organization.id');
+
+    // Extract and store metrics (if we have an organization context)
+    if (orgId) {
+      await this.metricsService.extractAndStoreMetrics(payload, orgId);
+    }
     const serviceName = this.getAttrValue(resourceAttrs, 'service.name');
     
     const span = payload.resourceSpans?.[0]?.scopeSpans?.[0]?.spans?.[0];

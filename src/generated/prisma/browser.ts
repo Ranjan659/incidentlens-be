@@ -37,3 +37,13 @@ export type Incident = Prisma.IncidentModel
  * 
  */
 export type IncidentEvent = Prisma.IncidentEventModel
+/**
+ * Model MetricDefinition
+ * 
+ */
+export type MetricDefinition = Prisma.MetricDefinitionModel
+/**
+ * Model MetricDataPoint
+ * 
+ */
+export type MetricDataPoint = Prisma.MetricDataPointModel

@@ -54,7 +54,9 @@ export const ModelName = {
   Organization: 'Organization',
   User: 'User',
   Incident: 'Incident',
-  IncidentEvent: 'IncidentEvent'
+  IncidentEvent: 'IncidentEvent',
+  MetricDefinition: 'MetricDefinition',
+  MetricDataPoint: 'MetricDataPoint'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -121,6 +123,30 @@ export const IncidentEventScalarFieldEnum = {
 } as const
 
 export type IncidentEventScalarFieldEnum = (typeof IncidentEventScalarFieldEnum)[keyof typeof IncidentEventScalarFieldEnum]
+
+
+export const MetricDefinitionScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  description: 'description',
+  type: 'type',
+  unit: 'unit',
+  createdAt: 'createdAt'
+} as const
+
+export type MetricDefinitionScalarFieldEnum = (typeof MetricDefinitionScalarFieldEnum)[keyof typeof MetricDefinitionScalarFieldEnum]
+
+
+export const MetricDataPointScalarFieldEnum = {
+  id: 'id',
+  metricId: 'metricId',
+  value: 'value',
+  timestamp: 'timestamp',
+  organizationId: 'organizationId',
+  labels: 'labels'
+} as const
+
+export type MetricDataPointScalarFieldEnum = (typeof MetricDataPointScalarFieldEnum)[keyof typeof MetricDataPointScalarFieldEnum]
 
 
 export const SortOrder = {

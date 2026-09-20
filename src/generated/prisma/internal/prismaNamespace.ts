@@ -400,7 +400,9 @@ export const ModelName = {
   Organization: 'Organization',
   User: 'User',
   Incident: 'Incident',
-  IncidentEvent: 'IncidentEvent'
+  IncidentEvent: 'IncidentEvent',
+  MetricDefinition: 'MetricDefinition',
+  MetricDataPoint: 'MetricDataPoint'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -416,7 +418,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "organization" | "user" | "incident" | "incidentEvent"
+    modelProps: "organization" | "user" | "incident" | "incidentEvent" | "metricDefinition" | "metricDataPoint"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -716,6 +718,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    MetricDefinition: {
+      payload: Prisma.$MetricDefinitionPayload<ExtArgs>
+      fields: Prisma.MetricDefinitionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MetricDefinitionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDefinitionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MetricDefinitionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDefinitionPayload>
+        }
+        findFirst: {
+          args: Prisma.MetricDefinitionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDefinitionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MetricDefinitionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDefinitionPayload>
+        }
+        findMany: {
+          args: Prisma.MetricDefinitionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDefinitionPayload>[]
+        }
+        create: {
+          args: Prisma.MetricDefinitionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDefinitionPayload>
+        }
+        createMany: {
+          args: Prisma.MetricDefinitionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MetricDefinitionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDefinitionPayload>[]
+        }
+        delete: {
+          args: Prisma.MetricDefinitionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDefinitionPayload>
+        }
+        update: {
+          args: Prisma.MetricDefinitionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDefinitionPayload>
+        }
+        deleteMany: {
+          args: Prisma.MetricDefinitionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MetricDefinitionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MetricDefinitionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDefinitionPayload>[]
+        }
+        upsert: {
+          args: Prisma.MetricDefinitionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDefinitionPayload>
+        }
+        aggregate: {
+          args: Prisma.MetricDefinitionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMetricDefinition>
+        }
+        groupBy: {
+          args: Prisma.MetricDefinitionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MetricDefinitionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MetricDefinitionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MetricDefinitionCountAggregateOutputType> | number
+        }
+      }
+    }
+    MetricDataPoint: {
+      payload: Prisma.$MetricDataPointPayload<ExtArgs>
+      fields: Prisma.MetricDataPointFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MetricDataPointFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDataPointPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MetricDataPointFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDataPointPayload>
+        }
+        findFirst: {
+          args: Prisma.MetricDataPointFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDataPointPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MetricDataPointFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDataPointPayload>
+        }
+        findMany: {
+          args: Prisma.MetricDataPointFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDataPointPayload>[]
+        }
+        create: {
+          args: Prisma.MetricDataPointCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDataPointPayload>
+        }
+        createMany: {
+          args: Prisma.MetricDataPointCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MetricDataPointCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDataPointPayload>[]
+        }
+        delete: {
+          args: Prisma.MetricDataPointDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDataPointPayload>
+        }
+        update: {
+          args: Prisma.MetricDataPointUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDataPointPayload>
+        }
+        deleteMany: {
+          args: Prisma.MetricDataPointDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MetricDataPointUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MetricDataPointUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDataPointPayload>[]
+        }
+        upsert: {
+          args: Prisma.MetricDataPointUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MetricDataPointPayload>
+        }
+        aggregate: {
+          args: Prisma.MetricDataPointAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMetricDataPoint>
+        }
+        groupBy: {
+          args: Prisma.MetricDataPointGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MetricDataPointGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MetricDataPointCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MetricDataPointCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -803,6 +953,30 @@ export const IncidentEventScalarFieldEnum = {
 } as const
 
 export type IncidentEventScalarFieldEnum = (typeof IncidentEventScalarFieldEnum)[keyof typeof IncidentEventScalarFieldEnum]
+
+
+export const MetricDefinitionScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  description: 'description',
+  type: 'type',
+  unit: 'unit',
+  createdAt: 'createdAt'
+} as const
+
+export type MetricDefinitionScalarFieldEnum = (typeof MetricDefinitionScalarFieldEnum)[keyof typeof MetricDefinitionScalarFieldEnum]
+
+
+export const MetricDataPointScalarFieldEnum = {
+  id: 'id',
+  metricId: 'metricId',
+  value: 'value',
+  timestamp: 'timestamp',
+  organizationId: 'organizationId',
+  labels: 'labels'
+} as const
+
+export type MetricDataPointScalarFieldEnum = (typeof MetricDataPointScalarFieldEnum)[keyof typeof MetricDataPointScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -947,6 +1121,34 @@ export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'J
  * Reference to a field of type 'QueryMode'
  */
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
+ * Reference to a field of type 'MetricType'
+ */
+export type EnumMetricTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MetricType'>
+    
+
+
+/**
+ * Reference to a field of type 'MetricType[]'
+ */
+export type ListEnumMetricTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MetricType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Float'
+ */
+export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
+    
+
+
+/**
+ * Reference to a field of type 'Float[]'
+ */
+export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
     
 
 
@@ -1118,6 +1320,8 @@ export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   incident?: Prisma.IncidentOmit
   incidentEvent?: Prisma.IncidentEventOmit
+  metricDefinition?: Prisma.MetricDefinitionOmit
+  metricDataPoint?: Prisma.MetricDataPointOmit
 }
 
 /* Types for Logging */
