@@ -18,6 +18,7 @@ export class AiController {
   ) {
     // 1. Fetch incident and its timeline
     const incident = await this.incidentsService.findOne(id, organizationId);
+
     const events = await this.incidentEventsService.findByIncident(
       id,
       organizationId,
@@ -47,6 +48,9 @@ export class AiController {
       organizationId,
     );
 
-    return { hypothesis, event: newEvent };
+    return {
+      hypothesis,
+      event: newEvent,
+    };
   }
 }
