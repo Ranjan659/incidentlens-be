@@ -18,10 +18,17 @@ export class AiController {
   ) {
     // 1. Fetch incident and its timeline
     const incident = await this.incidentsService.findOne(id, organizationId);
-    const events = await this.incidentEventsService.findByIncident(id, organizationId);
+    const events = await this.incidentEventsService.findByIncident(
+      id,
+      organizationId,
+    );
 
     // 2. Generate hypothesis
-    const hypothesis = await this.aiService.generateHypothesis(incident.title, events);
+    const hypothesis = await this.aiService.generateHypothesis(
+      incident.title,
+      events,
+      organizationId,
+    );
 
     // 3. Append to timeline as an AI_HYPOTHESIS event
     const newEvent = await this.incidentEventsService.create(
