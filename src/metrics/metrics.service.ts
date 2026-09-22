@@ -9,33 +9,24 @@ export class MetricsService {
    * Extract metrics from an OTel trace and store them
    */
   async extractAndStoreMetrics(payload: any, organizationId: string) {
-
-      console.log('📊 [Metrics] Starting extraction for org:', organizationId);
     const resourceAttrs = payload.resourceSpans?.[0]?.resource?.attributes || [];
     const serviceName = this.getAttrValue(resourceAttrs, 'service.name');
-
-    console.log('📊 [Metrics] Service name:', serviceName);
-    
     const spans = payload.resourceSpans?.[0]?.scopeSpans?.[0]?.spans || [];
-    console.log('📊 [Metrics] Found', spans.length, 'spans');
     
     for (const span of spans) {
-
       const attrs = span.attributes || [];
-    const httpStatus = this.getAttrValue(attrs, 'http.status_code');
+      const httpStatus = this.getAttrValue(attrs, 'http.status_code');
+      const httpMethod = this.getAttrValue(attrs, 'http.method');
       const spanName = span.name;
       
-      // Extract HTTP-specific metrics
-      const httpMethod = this.getAttrValue(attrs, 'http.method');
-      
-      // Calculate duration in milliseconds
+      // SAFE BIGINT CONVERSION: Prevents JS precision loss
       const startTime = BigInt(span.startTimeUnixNano || 0);
       const endTime = BigInt(span.endTimeUnixNano || 0);
-      const durationMs = Number(endTime - startTime) / 1_000_000; // Convert nanoseconds to milliseconds
-
-      console.log('📊 [Metrics] Span duration:', durationMs, 'ms, Status:', httpStatus);
-    
       
+      // Divide by 1,000,000n FIRST, then convert to Number
+      const durationMs = Number((endTime - startTime) / 1_000_000n);
+      const timestampMs = Number(startTime / 1_000_000n);
+
       // Store latency histogram
       if (durationMs > 0) {
         await this.storeMetric({
@@ -43,13 +34,9 @@ export class MetricsService {
           type: 'HISTOGRAM',
           value: durationMs,
           unit: 'ms',
-          timestamp: new Date(Number(startTime) / 1_000_000), // Convert to milliseconds
+          timestamp: new Date(timestampMs), // Now perfectly accurate
           organizationId,
-          labels: {
-            service: serviceName,
-            method: httpMethod,
-            span: spanName,
-          },
+          labels: { service: serviceName, method: httpMethod, span: spanName },
         });
       }
       
@@ -62,12 +49,7 @@ export class MetricsService {
           unit: 'requests',
           timestamp: new Date(),
           organizationId,
-          labels: {
-            service: serviceName,
-            method: httpMethod,
-            status: httpStatus,
-            span: spanName,
-          },
+          labels: { service: serviceName, method: httpMethod, status: httpStatus, span: spanName },
         });
       }
       
@@ -79,12 +61,7 @@ export class MetricsService {
         unit: 'requests',
         timestamp: new Date(),
         organizationId,
-        labels: {
-          service: serviceName,
-          method: httpMethod,
-          status: httpStatus || 'unknown',
-          span: spanName,
-        },
+        labels: { service: serviceName, method: httpMethod, status: httpStatus || 'unknown', span: spanName },
       });
     }
   }
