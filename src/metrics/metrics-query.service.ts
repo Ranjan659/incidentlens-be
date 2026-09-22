@@ -16,72 +16,73 @@ export class MetricsQueryService {
     endTime: Date;
     labels?: Record<string, string>;
   }) {
-    const { metricName, organizationId, startTime, endTime, labels } = params;
-
-    // 1. Find the metric definition
-    const metric = await this.prisma.metricDefinition.findUnique({
-      where: {
-        name: metricName,
-      },
+    console.log('🔍 [MetricsQuery] Querying with params:', {
+      metricName: params.metricName,
+      organizationId: params.organizationId,
+      startTime: params.startTime.toISOString(),
+      endTime: params.endTime.toISOString(),
     });
+
+    const metric = await this.prisma.metricDefinition.findUnique({
+      where: { name: params.metricName },
+    });
+    
+    console.log('🔍 [MetricsQuery] Found metric definition:', metric?.id);
+
     if (!metric) {
-      throw new Error(`Metric ${metricName} not found`);
+      throw new Error(`Metric ${params.metricName} not found`);
     }
 
-    // 2. Fetch all data points in the time range
+    // 1. Try with time filter
     const dataPoints = await this.prisma.metricDataPoint.findMany({
       where: {
         metricId: metric.id,
-        organizationId,
+        organizationId: params.organizationId,
         timestamp: {
-          gte: startTime,
-          lte: endTime,
+          gte: params.startTime,
+          lte: params.endTime,
         },
-        ...(labels && {
-          labels: {
-            path: [],
-            string_contains: JSON.stringify(labels),
-          },
-        }),
       },
-      orderBy: {
-        timestamp: 'asc',
-      },
+      orderBy: { timestamp: 'asc' },
     });
 
+    console.log('🔍 [MetricsQuery] Found dataPoints WITH time filter:', dataPoints.length);
+
+    // 2. If 0, try WITHOUT time filter to see what's actually in the DB
     if (dataPoints.length === 0) {
-      return {
-        p50: null,
-        p95: null,
-        p99: null,
-        count: 0,
-        min: null,
-        max: null,
-        avg: null,
-      };
+      const allDataPoints = await this.prisma.metricDataPoint.findMany({
+        where: {
+          metricId: metric.id,
+          organizationId: params.organizationId,
+        },
+        take: 3,
+        orderBy: { timestamp: 'desc' },
+      });
+      
+      console.log('🔍 [MetricsQuery] Found dataPoints WITHOUT time filter:', allDataPoints.length);
+      if (allDataPoints.length > 0) {
+        console.log('🔍 [MetricsQuery] Latest DB timestamp:', allDataPoints[0].timestamp.toISOString());
+        console.log('🔍 [MetricsQuery] DB organizationId:', JSON.stringify(allDataPoints[0].organizationId));
+      }
     }
 
-    // 3. Extract values and sort them
-    const values = dataPoints.map((dp) => dp.value).sort((a, b) => a - b);
+    if (dataPoints.length === 0) {
+      return { p50: null, p95: null, p99: null, count: 0, min: null, max: null, avg: null };
+    }
 
-    // 4. Calucalte percentiles
+    const values = dataPoints.map((dp) => dp.value).sort((a, b) => a - b);
     const p50 = this.calculatePercentile(values, 50);
     const p95 = this.calculatePercentile(values, 95);
     const p99 = this.calculatePercentile(values, 99);
-
-    // 5. Calculate basic stats
-    const min = values[0];
-    const max = values[values.length - 1];
-    const avg = values.reduce((sum, v) => sum + v, 0) / values.length;
 
     return {
       p50,
       p95,
       p99,
       count: values.length,
-      min,
-      max,
-      avg,
+      min: values[0],
+      max: values[values.length - 1],
+      avg: values.reduce((sum, v) => sum + v, 0) / values.length,
     };
   }
 
@@ -280,12 +281,8 @@ export class MetricsQueryService {
     endTime: Date;
     labels?: Record<string, string>;
   }) {
-    const { metricName, organizationId, startTime, endTime, labels } = params;
-
     const metric = await this.prisma.metricDefinition.findUnique({
-      where: {
-        name: metricName,
-      },
+      where: { name: params.metricName },
     });
 
     if (!metric) {
@@ -295,17 +292,18 @@ export class MetricsQueryService {
     const count = await this.prisma.metricDataPoint.count({
       where: {
         metricId: metric.id,
-        organizationId,
+        organizationId: params.organizationId,
         timestamp: {
-          gte: startTime,
-          lte: endTime,
+          gte: params.startTime,
+          lte: params.endTime,
         },
-        ...(labels && {
-          labels: {
-            path: [],
-            string_contains: JSON.stringify(labels),
-          },
-        }),
+        // COMMENT OUT THIS BLOCK:
+        // ...(params.labels && {
+        //   labels: {
+        //     path: [],
+        //     string_contains: JSON.stringify(params.labels),
+        //   },
+        // }),
       },
     });
     return count;

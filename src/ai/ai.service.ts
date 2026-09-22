@@ -31,7 +31,8 @@ export class AiService {
   ): Promise<AiHypothesis> {
     // 1. Fetch current metrics for context
     const endTime = new Date();
-    const startTime = new Date(endTime.getTime() - 5 * 60 * 1000); // Last 5 minutes
+    const startTime = new Date(endTime.getTime() - 24 * 60 * 60 * 1000); // <-- CHANGED: Last 24 hours
+
 
     const [latencyMetrics, errorRateMetrics] = await Promise.all([
       this.metricsQueryService
@@ -53,16 +54,14 @@ export class AiService {
     ]);
 
     // 2. Format metrics into a readable string for the AI
-    let metricsContext = 'No recent metrics available.';
+   let metricsContext = 'No recent metrics available in the last 24 hours.';
 
     const hasLatencyMetrics = latencyMetrics && latencyMetrics.count > 0;
-
-    const hasErrorMetrics =
-      errorRateMetrics && errorRateMetrics.totalRequests > 0;
+    const hasErrorMetrics = errorRateMetrics && errorRateMetrics.totalRequests > 0;
 
     if (hasLatencyMetrics || hasErrorMetrics) {
       metricsContext = `
-RECENT METRICS (Last 5 Minutes):
+RECENT METRICS (Last 24 Hours):
 - Total Requests: ${errorRateMetrics?.totalRequests ?? 0}
 - Error Rate: ${errorRateMetrics?.errorRate ?? 0}%
 - Latency p50: ${latencyMetrics?.p50 ?? 'N/A'}ms

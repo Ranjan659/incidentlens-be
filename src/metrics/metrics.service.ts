@@ -9,23 +9,32 @@ export class MetricsService {
    * Extract metrics from an OTel trace and store them
    */
   async extractAndStoreMetrics(payload: any, organizationId: string) {
+
+      console.log('📊 [Metrics] Starting extraction for org:', organizationId);
     const resourceAttrs = payload.resourceSpans?.[0]?.resource?.attributes || [];
     const serviceName = this.getAttrValue(resourceAttrs, 'service.name');
+
+    console.log('📊 [Metrics] Service name:', serviceName);
     
     const spans = payload.resourceSpans?.[0]?.scopeSpans?.[0]?.spans || [];
+    console.log('📊 [Metrics] Found', spans.length, 'spans');
     
     for (const span of spans) {
-      const spanName = span.name;
+
       const attrs = span.attributes || [];
+    const httpStatus = this.getAttrValue(attrs, 'http.status_code');
+      const spanName = span.name;
       
       // Extract HTTP-specific metrics
       const httpMethod = this.getAttrValue(attrs, 'http.method');
-      const httpStatus = this.getAttrValue(attrs, 'http.status_code');
       
       // Calculate duration in milliseconds
       const startTime = BigInt(span.startTimeUnixNano || 0);
       const endTime = BigInt(span.endTimeUnixNano || 0);
       const durationMs = Number(endTime - startTime) / 1_000_000; // Convert nanoseconds to milliseconds
+
+      console.log('📊 [Metrics] Span duration:', durationMs, 'ms, Status:', httpStatus);
+    
       
       // Store latency histogram
       if (durationMs > 0) {
