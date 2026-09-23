@@ -12,6 +12,7 @@ import { TelemetryModule } from './telemetry/telemetry.module';
 import { CorrelationModule } from './correlation/correlation.module';
 import { AiModule } from './ai/ai.module';
 import { MetricsModule } from './metrics/metrics.module';
+import { WebhooksModule } from './webhooks/webhooks.module';
 
 @Module({
   imports: [
@@ -37,7 +38,9 @@ import { MetricsModule } from './metrics/metrics.module';
     TelemetryModule,
     CorrelationModule,
     AiModule,
-  MetricsModule  ],
+    MetricsModule,
+    WebhooksModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
