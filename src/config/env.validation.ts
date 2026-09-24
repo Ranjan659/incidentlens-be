@@ -19,6 +19,8 @@ export const envSchema = z.object({
 
   OPENROUTER_API_KEY: z.string().min(1),
   OPENROUTER_MODEL: z.string().default('anthropic/claude-3-haiku-20240307'),
+
+  SLACK_WEBHOOK_URL: z.string(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
