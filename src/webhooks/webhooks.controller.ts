@@ -1,12 +1,14 @@
 import { Controller, Post, Body, Headers, Query } from '@nestjs/common';
 import { IncidentEventsService } from '../incident-events/incident-events.service';
 import { ConfigService } from '@nestjs/config';
+import { SlackService } from 'src/notification/slack.service';
 
 @Controller('webhooks')
 export class WebhooksController {
   constructor(
     private readonly incidentEventsService: IncidentEventsService,
     private readonly configService: ConfigService,
+    private readonly slackService: SlackService,
   ) {}
 
   @Post('github')
@@ -48,7 +50,15 @@ export class WebhooksController {
       }
 
       console.log(`✅ Logged GitHub ${eventType} for commit ${commit}`);
+      // 🚨 SEND SLACK NOTIFICATION 🚨
+    await this.slackService.sendMessage(
+      `🚀 Deployment: ${repo}`,
+      `Commit \`${commit}\` deployed to \`${environment}\` by @${deployer}.\n\nLinked to active incidents.`,
+      '#8b5cf6' // Purple for deployments
+    );
     }
+
+    
 
     return { status: 'ok' };
   }
