@@ -2,6 +2,7 @@ import { Controller, Post, Param, Query } from '@nestjs/common';
 import { AiService } from './ai.service';
 import { IncidentsService } from '../incidents/incidents.service';
 import { IncidentEventsService } from '../incident-events/incident-events.service';
+import { SlackService } from 'src/notification/slack.service';
 
 @Controller('incidents')
 export class AiController {
@@ -9,6 +10,7 @@ export class AiController {
     private readonly aiService: AiService,
     private readonly incidentsService: IncidentsService,
     private readonly incidentEventsService: IncidentEventsService,
+    private readonly slackService: SlackService,
   ) {}
 
   @Post(':id/analyze')
@@ -46,6 +48,14 @@ export class AiController {
         },
       },
       organizationId,
+    );
+
+     //  SEND SLACK NOTIFICATION 🚨
+    const confidenceEmoji = hypothesis.confidence === 'HIGH' ? '🟢' : hypothesis.confidence === 'MEDIUM' ? '🟡' : '';
+    await this.slackService.sendMessage(
+      `${confidenceEmoji} AI Analysis for: ${incident.title}`,
+      `*Hypothesis:* ${hypothesis.hypothesis}\n\n*Confidence:* ${hypothesis.confidence}\n\n*Next Steps:*\n${hypothesis.nextSteps.map((step, i) => `${i + 1}. ${step}`).join('\n')}`,
+      hypothesis.confidence === 'HIGH' ? '#22c55e' : '#ef4444'
     );
 
     return {
