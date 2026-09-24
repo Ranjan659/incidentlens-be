@@ -13,6 +13,7 @@ import { CorrelationModule } from './correlation/correlation.module';
 import { AiModule } from './ai/ai.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
+import { NotificationsModule } from './notification/notification.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { WebhooksModule } from './webhooks/webhooks.module';
     AiModule,
     MetricsModule,
     WebhooksModule,
+    NotificationsModule
   ],
   controllers: [AppController],
   providers: [AppService],
