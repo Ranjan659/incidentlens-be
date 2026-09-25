@@ -4,6 +4,7 @@ import { zodResponseFormat } from 'openai/helpers/zod';
 import { ConfigService } from '@nestjs/config';
 import { EnvConfig } from '../config/env.validation';
 import { AiHypothesisSchema, AiHypothesis } from './dto/ai-schema.dto';
+import { PostMortemSchema, PostMortem } from './dto/post-mortem-schema.dto';
 import { MetricsQueryService } from 'src/metrics/metrics-query.service';
 
 @Injectable()
@@ -145,5 +146,61 @@ ${formattedTimeline}`,
 
       throw error;
     }
+  }
+
+    async generatePostMortem(
+    incidentTitle: string,
+    organizationId: string,
+    timelineEvents: any[],
+  ): Promise<PostMortem> {
+    const endTime = new Date();
+    const startTime = new Date(endTime.getTime() - 24 * 60 * 60 * 1000);
+
+    const [latencyMetrics, errorRateMetrics] = await Promise.all([
+      this.metricsQueryService.calculatePercentiles({
+        metricName: 'http.request.duration',
+        organizationId,
+        startTime,
+        endTime,
+      }).catch(() => null),
+      this.metricsQueryService.calculateErrorRate({
+        organizationId,
+        startTime,
+        endTime,
+      }).catch(() => null),
+    ]);
+
+    const metricsContext = latencyMetrics?.count 
+      ? `Peak Error Rate: ${errorRateMetrics?.errorRate ?? 0}%. Peak p95 Latency: ${latencyMetrics.p95}ms.`
+      : 'No quantitative metrics available.';
+
+    const formattedTimeline = timelineEvents
+      .map((e) => `[${e.createdAt}] [${e.type}] ${e.actor}: ${e.message}`)
+      .join('\n');
+
+    const systemPrompt = `You are an expert Site Reliability Engineer writing a formal, blameless Post-Mortem document.
+RULES:
+1. Be professional, objective, and concise. Focus on systems and processes, not individuals.
+2. Base the root cause and timeline strictly on the provided events and metrics.
+3. Action items must be specific, assignable, and preventative.
+4. Return ONLY valid JSON matching the provided schema.`;
+
+    const response = await this.openai.beta.chat.completions.parse({
+      model: this.configService.get('OPENROUTER_MODEL', { infer: true }) || 'dots-studio/dots-3-note-preview:free',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { 
+          role: 'user', 
+          content: `Incident: ${incidentTitle}\n\nMetrics Context: ${metricsContext}\n\nTimeline Evidence:\n${formattedTimeline}` 
+        },
+      ],
+      response_format: zodResponseFormat(PostMortemSchema, 'post_mortem'),
+    });
+
+    if (!response.choices[0].message.parsed) {
+      throw new Error('AI failed to return a valid post-mortem structure');
+    }
+
+    return response.choices[0].message.parsed;
   }
 }
