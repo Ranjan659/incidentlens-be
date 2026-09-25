@@ -14,6 +14,7 @@ import { AiModule } from './ai/ai.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
 import { NotificationsModule } from './notification/notification.module';
+import { PostMortemModule } from './post-mortem/psot-mortem.module';
 
 @Module({
   imports: [
@@ -41,7 +42,8 @@ import { NotificationsModule } from './notification/notification.module';
     AiModule,
     MetricsModule,
     WebhooksModule,
-    NotificationsModule
+    NotificationsModule,
+    PostMortemModule
   ],
   controllers: [AppController],
   providers: [AppService],
