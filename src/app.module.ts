@@ -15,6 +15,7 @@ import { MetricsModule } from './metrics/metrics.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
 import { NotificationsModule } from './notification/notification.module';
 import { PostMortemModule } from './post-mortem/psot-mortem.module';
+import { AnomalyModule } from './anomaly/anomaly.module';
 
 @Module({
   imports: [
@@ -43,7 +44,8 @@ import { PostMortemModule } from './post-mortem/psot-mortem.module';
     MetricsModule,
     WebhooksModule,
     NotificationsModule,
-    PostMortemModule
+    PostMortemModule,
+    AnomalyModule
   ],
   controllers: [AppController],
   providers: [AppService],
