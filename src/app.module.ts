@@ -16,6 +16,7 @@ import { WebhooksModule } from './webhooks/webhooks.module';
 import { NotificationsModule } from './notification/notification.module';
 import { PostMortemModule } from './post-mortem/psot-mortem.module';
 import { AnomalyModule } from './anomaly/anomaly.module';
+import { CustomPrometheusModule } from './prometheus/prometheus.module';
 
 @Module({
   imports: [
@@ -45,7 +46,8 @@ import { AnomalyModule } from './anomaly/anomaly.module';
     WebhooksModule,
     NotificationsModule,
     PostMortemModule,
-    AnomalyModule
+    AnomalyModule,
+    CustomPrometheusModule
   ],
   controllers: [AppController],
   providers: [AppService],
