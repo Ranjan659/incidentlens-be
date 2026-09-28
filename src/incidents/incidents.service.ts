@@ -4,10 +4,13 @@ import {
   CreateIncidentDto,
   CreateIncidentDtoSchema,
 } from './dto/create-incident.dto';
+import { PrometheusService } from 'src/prometheus/prometheus.service';
 
 @Injectable()
 export class IncidentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService,
+    private readonly prometheusService: PrometheusService
+  ) {}
 
   async create(dto: CreateIncidentDto) {
     const validatedData = CreateIncidentDtoSchema.parse(dto);
@@ -100,5 +103,21 @@ export class IncidentsService {
 
     return {incident: updatedIncident, event: newEvent}
     
+  }
+
+  // Call this whenevery an incident is created or its status changes
+  async updateActiveIncidentMetric(organizationId:string){
+    const count = await this.prisma.incident.count({
+      where: {
+        organizationId,
+        status: {in: ['INVESTIGATING', 'MITIGATED']}
+      }
+    });
+
+    // UPDATE the gauge for this specific organization
+    this.prometheusService.activeIncidentsGauge.set(
+      {organization:organizationId},
+      count
+    )
   }
 }

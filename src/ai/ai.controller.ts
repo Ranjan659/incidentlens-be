@@ -3,6 +3,7 @@ import { AiService } from './ai.service';
 import { IncidentsService } from '../incidents/incidents.service';
 import { IncidentEventsService } from '../incident-events/incident-events.service';
 import { SlackService } from 'src/notification/slack.service';
+import { PrometheusService } from 'src/prometheus/prometheus.service';
 
 @Controller('incidents')
 export class AiController {
@@ -11,6 +12,7 @@ export class AiController {
     private readonly incidentsService: IncidentsService,
     private readonly incidentEventsService: IncidentEventsService,
     private readonly slackService: SlackService,
+    private readonly prometheusService: PrometheusService,
   ) {}
 
   @Post(':id/analyze')
@@ -50,13 +52,24 @@ export class AiController {
       organizationId,
     );
 
-     //  SEND SLACK NOTIFICATION 🚨
-    const confidenceEmoji = hypothesis.confidence === 'HIGH' ? '🟢' : hypothesis.confidence === 'MEDIUM' ? '🟡' : '';
+    //  SEND SLACK NOTIFICATION 🚨
+    const confidenceEmoji =
+      hypothesis.confidence === 'HIGH'
+        ? '🟢'
+        : hypothesis.confidence === 'MEDIUM'
+          ? '🟡'
+          : '';
     await this.slackService.sendMessage(
       `${confidenceEmoji} AI Analysis for: ${incident.title}`,
       `*Hypothesis:* ${hypothesis.hypothesis}\n\n*Confidence:* ${hypothesis.confidence}\n\n*Next Steps:*\n${hypothesis.nextSteps.map((step, i) => `${i + 1}. ${step}`).join('\n')}`,
-      hypothesis.confidence === 'HIGH' ? '#22c55e' : '#ef4444'
+      hypothesis.confidence === 'HIGH' ? '#22c55e' : '#ef4444',
     );
+
+    // Increment the counter when successful
+    this.prometheusService.aiHypothesisCounter.inc({
+      organization: organizationId,
+      confidence: hypothesis.confidence,
+    });
 
     return {
       hypothesis,

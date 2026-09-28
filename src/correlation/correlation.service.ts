@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { IncidentsService } from '../incidents/incidents.service';
 import { IncidentEventsService } from '../incident-events/incident-events.service';
 import { MetricsService } from 'src/metrics/metrics.service';
+import { PrometheusService } from 'src/prometheus/prometheus.service';
 
 @Injectable()
 export class CorrelationService {
@@ -9,13 +10,15 @@ export class CorrelationService {
     private readonly incidentsService: IncidentsService,
     private readonly incidentEventsService: IncidentEventsService,
     private readonly metricsService: MetricsService,
+    private readonly prometheusService: PrometheusService,
   ) {}
 
   async processTelemetry(payload: any) {
-    const resourceAttrs = payload.resourceSpans?.[0]?.resource?.attributes || [];
+    const resourceAttrs =
+      payload.resourceSpans?.[0]?.resource?.attributes || [];
     const orgId = this.getAttrValue(resourceAttrs, 'organization.id');
     const serviceName = this.getAttrValue(resourceAttrs, 'service.name');
-    
+
     if (orgId) {
       await this.metricsService.extractAndStoreMetrics(payload, orgId);
     }
@@ -30,15 +33,16 @@ export class CorrelationService {
 
     if (!isError || !orgId) return;
 
-    const activeIncidents = await this.incidentsService.findByOrganization(orgId);
+    const activeIncidents =
+      await this.incidentsService.findByOrganization(orgId);
     const activeIncident = activeIncidents.find(
-      (inc) => inc.status === 'INVESTIGATING' || inc.status === 'MITIGATED'
+      (inc) => inc.status === 'INVESTIGATING' || inc.status === 'MITIGATED',
     );
 
     if (!activeIncident) return;
 
     const hintMessage = `Detected ${httpStatus ? `HTTP ${httpStatus}` : 'ERROR'} in service '${serviceName}' during span '${spanName}'. This may be related to the ongoing incident.`;
-    
+
     await this.incidentEventsService.create(
       {
         incidentId: activeIncident.id,
@@ -49,6 +53,11 @@ export class CorrelationService {
       },
       orgId,
     );
+
+    this.prometheusService.correlationHintCounter.inc({
+      organization: orgId,
+      service: serviceName || 'unkown',
+    });
   }
 
   // Helper to extract values from OTel attribute arrays
