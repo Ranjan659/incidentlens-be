@@ -9,13 +9,16 @@ import { ConfigService } from '@nestjs/config';
 import { EnvConfig } from './config/env.validation';
 import { ZodExceptionFilter } from './common/filters/zod-expection.filter';
 
+// 🚀 OBSERVABILITY MILESTONE: Prometheus & Grafana integration complete.
+// Custom metrics (active incidents, AI hypotheses, correlation hints) are now exposed at /metrics.
+
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter(),
   );
 
-    await app.register(cors, {
+  await app.register(cors, {
     origin: 'http://localhost:3001',
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
