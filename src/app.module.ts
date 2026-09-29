@@ -17,6 +17,7 @@ import { NotificationsModule } from './notification/notification.module';
 import { PostMortemModule } from './post-mortem/psot-mortem.module';
 import { AnomalyModule } from './anomaly/anomaly.module';
 import { CustomPrometheusModule } from './prometheus/prometheus.module';
+import { WarroomModule } from './warroom/warroom.module';
 
 @Module({
   imports: [
@@ -47,7 +48,8 @@ import { CustomPrometheusModule } from './prometheus/prometheus.module';
     NotificationsModule,
     PostMortemModule,
     AnomalyModule,
-    CustomPrometheusModule
+    CustomPrometheusModule,
+    WarroomModule
   ],
   controllers: [AppController],
   providers: [AppService],
