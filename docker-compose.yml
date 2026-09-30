@@ -60,8 +60,20 @@ services:
     volumes:
       - grafana_data:/var/lib/grafana
     restart: unless-stopped
+  
+  ipfs:
+    image: ipfs/kubo:latest
+    container_name: incidentlens-ipfs
+    ports:
+      - "4001:4001"   # Swarm (P2P communication)
+      - "5001:5001"   # HTTP API (For our NestJS backend to upload data)
+      - "8080:8080"   # Gateway (For our Next.js frontend to read data)
+    volumes:
+      - ipfs_data:/data/ipfs
+    restart: unless-stopped
 
 volumes:
   kafka-data:
   prometheus_data:
   grafana_data:
+  ipfs_data:
