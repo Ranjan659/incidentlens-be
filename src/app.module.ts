@@ -18,6 +18,7 @@ import { PostMortemModule } from './post-mortem/psot-mortem.module';
 import { AnomalyModule } from './anomaly/anomaly.module';
 import { CustomPrometheusModule } from './prometheus/prometheus.module';
 import { WarroomModule } from './warroom/warroom.module';
+import { IpfsModule } from './ipfs/ipfs.module';
 
 @Module({
   imports: [
@@ -49,7 +50,8 @@ import { WarroomModule } from './warroom/warroom.module';
     PostMortemModule,
     AnomalyModule,
     CustomPrometheusModule,
-    WarroomModule
+    WarroomModule,
+    IpfsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
