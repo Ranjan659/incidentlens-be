@@ -63,11 +63,11 @@ export class TelemetryService implements OnModuleInit, OnModuleDestroy {
             const parsed: unknown = JSON.parse(rawValue);
 
             if (!isOtelTracePayload(parsed)) {
-  this.logger.warn(
-    `Rejected invalid OTLP telemetry payload: topic=${topic}, partition=${partition}, offset=${message.offset}`,
-  );
-  return;
-}
+              this.logger.warn(
+                `Rejected invalid OTLP telemetry payload: topic=${topic}, partition=${partition}, offset=${message.offset}`,
+              );
+              return;
+            }
 
             await this.processTelemetryEvent(parsed);
 
