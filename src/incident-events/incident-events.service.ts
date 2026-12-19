@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import {
   CreateIncidentEventDto,
@@ -37,30 +33,32 @@ export class IncidentEventsService {
         type: validatedData.type,
         actor: validatedData.actor,
         message: validatedData.message,
-        metadata: validatedData.metadata  as Prisma.InputJsonValue,
+        metadata: validatedData.metadata as Prisma.InputJsonValue,
       },
     });
   }
 
-  async findByIncident(incidentId: string, organizationId: string){
+  async findByIncident(incidentId: string, organizationId: string) {
     const incident = await this.prisma.incident.findUnique({
-        where: {
-            id: incidentId,
-            organizationId
-        }
-    })
+      where: {
+        id: incidentId,
+        organizationId,
+      },
+    });
 
-    if(!incident){
-    throw new NotFoundException(`Incident with ID ${incidentId} not found in this organization`);
+    if (!incident) {
+      throw new NotFoundException(
+        `Incident with ID ${incidentId} not found in this organization`,
+      );
     }
 
     // Fetch events ordered chronologically (oldest first for the timeline)
 
     return this.prisma.incidentEvent.findMany({
-        where: {
-            incidentId
-        },
-        orderBy: {createdAt: 'desc'}
-    })
+      where: {
+        incidentId,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 }

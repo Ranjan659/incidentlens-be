@@ -1,7 +1,7 @@
 import { Module, Global } from '@nestjs/common';
 import { SlackService } from './slack.service';
 
-@Global() 
+@Global()
 @Module({
   providers: [SlackService],
   exports: [SlackService],

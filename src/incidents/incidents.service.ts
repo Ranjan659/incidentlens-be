@@ -8,8 +8,9 @@ import { PrometheusService } from 'src/prometheus/prometheus.service';
 
 @Injectable()
 export class IncidentsService {
-  constructor(private readonly prisma: PrismaService,
-    private readonly prometheusService: PrometheusService
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly prometheusService: PrometheusService,
   ) {}
 
   async create(dto: CreateIncidentDto) {
@@ -62,31 +63,34 @@ export class IncidentsService {
   }
 
   async updateStatus(
-    id:string,
+    id: string,
     organizationId: string,
     newStatus: 'INVESTIGATING' | 'MITIGATED' | 'RESOLVED' | 'POST_MORTEM',
-    actor: string ='system'
-  ){
+    actor: string = 'system',
+  ) {
     // 1. Verify ownership first
     const incident = await this.prisma.incident.findFirst({
-      where:{
-        id, organizationId
-      }
-    })
+      where: {
+        id,
+        organizationId,
+      },
+    });
 
-    if(!incident){
-      throw new NotFoundException(`Incident with ID ${id} not found in this organization`)
+    if (!incident) {
+      throw new NotFoundException(
+        `Incident with ID ${id} not found in this organization`,
+      );
     }
 
-    if(incident.status === newStatus){
+    if (incident.status === newStatus) {
       return incident;
     }
     const [updatedIncident, newEvent] = await this.prisma.$transaction([
       this.prisma.incident.update({
         where: {
-          id
-        }, 
-        data: {status: newStatus}
+          id,
+        },
+        data: { status: newStatus },
       }),
 
       // Automatically create a timline event
@@ -96,28 +100,27 @@ export class IncidentsService {
           type: 'STATE_CHANGE',
           actor,
           message: `Status changed from ${incident.status} to ${newStatus}`,
-          metadata: {oldStatus: incident.status, newStatus}
-        }
-      })
+          metadata: { oldStatus: incident.status, newStatus },
+        },
+      }),
     ]);
 
-    return {incident: updatedIncident, event: newEvent}
-    
+    return { incident: updatedIncident, event: newEvent };
   }
 
   // Call this whenevery an incident is created or its status changes
-  async updateActiveIncidentMetric(organizationId:string){
+  async updateActiveIncidentMetric(organizationId: string) {
     const count = await this.prisma.incident.count({
       where: {
         organizationId,
-        status: {in: ['INVESTIGATING', 'MITIGATED']}
-      }
+        status: { in: ['INVESTIGATING', 'MITIGATED'] },
+      },
     });
 
     // UPDATE the gauge for this specific organization
     this.prometheusService.activeIncidentsGauge.set(
-      {organization:organizationId},
-      count
-    )
+      { organization: organizationId },
+      count,
+    );
   }
 }

@@ -7,10 +7,14 @@ export class SlackService {
   constructor(private configService: ConfigService<EnvConfig, true>) {}
 
   async sendMessage(title: string, message: string, color: string = '#3b82f6') {
-    const webhookUrl = this.configService.get('SLACK_WEBHOOK_URL', { infer: true });
-    
+    const webhookUrl = this.configService.get('SLACK_WEBHOOK_URL', {
+      infer: true,
+    });
+
     if (!webhookUrl) {
-      console.log('⚠️ SLACK_WEBHOOK_URL not configured. Skipping Slack notification.');
+      console.log(
+        '⚠️ SLACK_WEBHOOK_URL not configured. Skipping Slack notification.',
+      );
       return;
     }
 
@@ -33,8 +37,9 @@ export class SlackService {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      
-      if (!response.ok) throw new Error(`Slack API error: ${response.statusText}`);
+
+      if (!response.ok)
+        throw new Error(`Slack API error: ${response.statusText}`);
       console.log('✅ Slack notification sent successfully');
     } catch (error) {
       console.error('❌ Failed to send Slack notification:', error);

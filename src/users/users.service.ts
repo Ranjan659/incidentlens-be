@@ -7,7 +7,6 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateUserDto, CreateUserDtoSchema } from './dto/create-user.dto';
 import { Prisma } from '../generated/prisma/client';
 
-
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -35,46 +34,46 @@ export class UsersService {
       });
     } catch (error: unknown) {
       if (
-  error instanceof Prisma.PrismaClientKnownRequestError &&
-  error.code === 'P2002'
-) {
-    throw new ConflictException(
-        'A user with this email already exists',
-    );
-}
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('A user with this email already exists');
+      }
 
       throw error;
     }
   }
 
-  async findByOrganization(organizationId: string){
+  async findByOrganization(organizationId: string) {
     // Enforece multi-tenant isolation: only return users for the specified organiation
 
     return this.prisma.user.findMany({
-        where: {
-            organizationId
-        },
-        orderBy: {createdAt: 'desc'},
-        select: {
-            id:true,
-            email: true,
-            name: true,
-            role: true,
-            createdAt: true
-        }
-    })
+      where: {
+        organizationId,
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        createdAt: true,
+      },
+    });
   }
 
-  async findOne(id: string, organizationId: string){
+  async findOne(id: string, organizationId: string) {
     const user = await this.prisma.user.findFirst({
-        where: {
-            id,
-            organizationId
-        }
-    })
+      where: {
+        id,
+        organizationId,
+      },
+    });
 
-    if(!user){
-        throw new NotFoundException(`User with ID ${id} not found in this organization`)
+    if (!user) {
+      throw new NotFoundException(
+        `User with ID ${id} not found in this organization`,
+      );
     }
     return user;
   }

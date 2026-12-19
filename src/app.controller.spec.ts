@@ -1,4 +1,3 @@
-
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -21,9 +20,7 @@ describe('AppController', () => {
 
       expect(result.status).toBe('ok');
 
-      expect(new Date(result.timestamp).toISOString()).toBe(
-        result.timestamp,
-      );
+      expect(new Date(result.timestamp).toISOString()).toBe(result.timestamp);
     });
 
     it('should generate a fresh timestamp on each call', () => {
@@ -44,5 +41,5 @@ describe('AppController', () => {
         jest.useRealTimers();
       }
     });
-  }); 
+  });
 });

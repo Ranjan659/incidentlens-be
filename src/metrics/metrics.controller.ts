@@ -12,7 +12,9 @@ export class MetricsController {
     @Query('minutes') minutes?: string,
   ) {
     const endTime = new Date();
-    const startTime = new Date(endTime.getTime() - (parseInt(minutes || '5') * 60 * 1000));
+    const startTime = new Date(
+      endTime.getTime() - parseInt(minutes || '5') * 60 * 1000,
+    );
 
     const labels = service ? { service } : undefined;
 
@@ -32,7 +34,9 @@ export class MetricsController {
     @Query('minutes') minutes?: string,
   ) {
     const endTime = new Date();
-    const startTime = new Date(endTime.getTime() - (parseInt(minutes || '5') * 60 * 1000));
+    const startTime = new Date(
+      endTime.getTime() - parseInt(minutes || '5') * 60 * 1000,
+    );
 
     const labels = service ? { service } : undefined;
 
@@ -51,7 +55,9 @@ export class MetricsController {
     @Query('minutes') minutes?: string,
   ) {
     const endTime = new Date();
-    const startTime = new Date(endTime.getTime() - (parseInt(minutes || '5') * 60 * 1000));
+    const startTime = new Date(
+      endTime.getTime() - parseInt(minutes || '5') * 60 * 1000,
+    );
 
     const labels = service ? { service } : undefined;
 
@@ -72,7 +78,9 @@ export class MetricsController {
     @Query('bucketSize') bucketSize?: string,
   ) {
     const endTime = new Date();
-    const startTime = new Date(endTime.getTime() - (parseInt(minutes || '60') * 60 * 1000));
+    const startTime = new Date(
+      endTime.getTime() - parseInt(minutes || '60') * 60 * 1000,
+    );
 
     const labels = service ? { service } : undefined;
 

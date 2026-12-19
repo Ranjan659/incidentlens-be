@@ -1,47 +1,61 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  OtelAttribute,
+  OtelSpan,
+  OtelTracePayload,
+} from '../common/interfaces/otel.interface';
 
 @Injectable()
 export class MetricsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Extract metrics from an OTel trace and store them
+   * Extract metrics from an OTel trace and store them.
    */
-  async extractAndStoreMetrics(payload: any, organizationId: string) {
-    const resourceAttrs = payload.resourceSpans?.[0]?.resource?.attributes || [];
+  async extractAndStoreMetrics(
+    payload: OtelTracePayload,
+    organizationId: string,
+  ): Promise<void> {
+    const resourceAttrs: OtelAttribute[] =
+      payload.resourceSpans?.[0]?.resource?.attributes ?? [];
+
     const serviceName = this.getAttrValue(resourceAttrs, 'service.name');
-    const spans = payload.resourceSpans?.[0]?.scopeSpans?.[0]?.spans || [];
-    
+
+    const spans: OtelSpan[] =
+      payload.resourceSpans?.[0]?.scopeSpans?.[0]?.spans ?? [];
+
     for (const span of spans) {
-      const attrs = span.attributes || [];
+      const attrs = span.attributes ?? [];
+
       const httpStatus = this.getAttrValue(attrs, 'http.status_code');
       const httpMethod = this.getAttrValue(attrs, 'http.method');
-      const spanName = span.name;
-      
-      // SAFE BIGINT CONVERSION: Prevents JS precision loss
-      const startTime = BigInt(span.startTimeUnixNano || 0);
-      const endTime = BigInt(span.endTimeUnixNano || 0);
-      
-      // Divide by 1,000,000n FIRST, then convert to Number
+      const spanName = span.name ?? 'unknown';
+
+      const startTime = BigInt(span.startTimeUnixNano ?? 0);
+      const endTime = BigInt(span.endTimeUnixNano ?? 0);
+
       const durationMs = Number((endTime - startTime) / 1_000_000n);
+
       const timestampMs = Number(startTime / 1_000_000n);
 
-      // Store latency histogram
       if (durationMs > 0) {
         await this.storeMetric({
           name: 'http.request.duration',
           type: 'HISTOGRAM',
           value: durationMs,
           unit: 'ms',
-          timestamp: new Date(timestampMs), // Now perfectly accurate
+          timestamp: new Date(timestampMs),
           organizationId,
-          labels: { service: serviceName, method: httpMethod, span: spanName },
+          labels: {
+            service: serviceName,
+            method: httpMethod,
+            span: spanName,
+          },
         });
       }
-      
-      // Store error counter
-      if (httpStatus && parseInt(httpStatus) >= 500) {
+
+      if (httpStatus !== null && Number(httpStatus) >= 500) {
         await this.storeMetric({
           name: 'http.errors.total',
           type: 'COUNTER',
@@ -49,11 +63,15 @@ export class MetricsService {
           unit: 'requests',
           timestamp: new Date(),
           organizationId,
-          labels: { service: serviceName, method: httpMethod, status: httpStatus, span: spanName },
+          labels: {
+            service: serviceName,
+            method: httpMethod,
+            status: httpStatus,
+            span: spanName,
+          },
         });
       }
-      
-      // Store request counter (all requests)
+
       await this.storeMetric({
         name: 'http.requests.total',
         type: 'COUNTER',
@@ -61,13 +79,18 @@ export class MetricsService {
         unit: 'requests',
         timestamp: new Date(),
         organizationId,
-        labels: { service: serviceName, method: httpMethod, status: httpStatus || 'unknown', span: spanName },
+        labels: {
+          service: serviceName,
+          method: httpMethod,
+          status: httpStatus ?? 'unknown',
+          span: spanName,
+        },
       });
     }
   }
 
   /**
-   * Store a single metric data point
+   * Store a single metric data point.
    */
   private async storeMetric(params: {
     name: string;
@@ -77,8 +100,7 @@ export class MetricsService {
     timestamp: Date;
     organizationId: string;
     labels: Record<string, string | null>;
-  }) {
-    // Find or create the metric definition
+  }): Promise<void> {
     let metric = await this.prisma.metricDefinition.findUnique({
       where: { name: params.name },
     });
@@ -93,7 +115,6 @@ export class MetricsService {
       });
     }
 
-    // Store the data point
     await this.prisma.metricDataPoint.create({
       data: {
         metricId: metric.id,
@@ -105,9 +126,31 @@ export class MetricsService {
     });
   }
 
-  private getAttrValue(attributes: any[], key: string): string | null {
-    const attr = attributes.find((a) => a.key === key);
-    if (!attr || !attr.value) return null;
-    return attr.value.stringValue || attr.value.intValue?.toString() || null;
+  private getAttrValue(
+    attributes: OtelAttribute[],
+    key: string,
+  ): string | null {
+    const attr = attributes.find((item) => item.key === key);
+    const value = attr?.value;
+
+    if (!value) return null;
+
+    if (value.stringValue !== undefined) {
+      return value.stringValue;
+    }
+
+    if (value.intValue !== undefined) {
+      return String(value.intValue);
+    }
+
+    if (value.doubleValue !== undefined) {
+      return String(value.doubleValue);
+    }
+
+    if (value.boolValue !== undefined) {
+      return String(value.boolValue);
+    }
+
+    return null;
   }
 }

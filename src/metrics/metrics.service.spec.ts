@@ -1,20 +1,70 @@
-
 import { MetricsService } from './metrics.service';
+import { OtelTracePayload } from '../common/interfaces/otel.interface';
 
 jest.mock('../prisma/prisma.service', () => ({
   PrismaService: class {},
 }));
 
+interface MetricDefinitionData {
+  name: string;
+  type: 'HISTOGRAM' | 'COUNTER' | 'GAUGE';
+  unit: string;
+}
+
+interface MetricDataPointData {
+  metricId: string;
+  value: number;
+  timestamp: Date;
+  organizationId: string;
+  labels: Record<string, string | null>;
+}
+
+interface MetricCreateArgs {
+  data: MetricDefinitionData;
+}
+
+interface DataPointCreateArgs {
+  data: MetricDataPointData;
+}
+
+interface MetricDefinitionResult extends MetricDefinitionData {
+  id: string;
+}
+
+type FindUniqueMock = jest.Mock<
+  Promise<MetricDefinitionResult | null>,
+  [{ where: { name: string } }]
+>;
+
+type MetricCreateMock = jest.Mock<
+  Promise<MetricDefinitionResult>,
+  [MetricCreateArgs]
+>;
+
+type DataPointCreateMock = jest.Mock<
+  Promise<Record<string, never>>,
+  [DataPointCreateArgs]
+>;
+
 describe('MetricsService', () => {
+  const getMetricNames = (): string[] =>
+    fakePrisma.metricDefinition.create.mock.calls.map(
+      ([args]) => args.data.name,
+    );
+
+  const getStoredMetricIds = (): string[] =>
+    fakePrisma.metricDataPoint.create.mock.calls.map(
+      ([args]) => args.data.metricId,
+    );
   let service: MetricsService;
 
   let fakePrisma: {
     metricDefinition: {
-      findUnique: jest.Mock;
-      create: jest.Mock;
+      findUnique: FindUniqueMock;
+      create: MetricCreateMock;
     };
     metricDataPoint: {
-      create: jest.Mock;
+      create: DataPointCreateMock;
     };
   };
 
@@ -22,7 +72,7 @@ describe('MetricsService', () => {
     status: number,
     startTimeUnixNano = '1000000000',
     endTimeUnixNano = '2000000000',
-  ) => ({
+  ): OtelTracePayload => ({
     resourceSpans: [
       {
         resource: {
@@ -57,16 +107,27 @@ describe('MetricsService', () => {
   beforeEach(() => {
     fakePrisma = {
       metricDefinition: {
-        findUnique: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockImplementation(({ data }) =>
-          Promise.resolve({
-            id: `id-${data.name}`,
-            ...data,
-          }),
-        ),
+        findUnique: jest
+          .fn<
+            Promise<MetricDefinitionResult | null>,
+            [{ where: { name: string } }]
+          >()
+          .mockResolvedValue(null),
+
+        create: jest
+          .fn<Promise<MetricDefinitionResult>, [MetricCreateArgs]>()
+          .mockImplementation(({ data }) =>
+            Promise.resolve({
+              id: `id-${data.name}`,
+              ...data,
+            }),
+          ),
       },
+
       metricDataPoint: {
-        create: jest.fn().mockResolvedValue({}),
+        create: jest
+          .fn<Promise<Record<string, never>>, [DataPointCreateArgs]>()
+          .mockResolvedValue({}),
       },
     };
 
@@ -76,55 +137,23 @@ describe('MetricsService', () => {
   it('should store an error metric for HTTP 503', async () => {
     await service.extractAndStoreMetrics(buildPayload(503), 'org-1');
 
-    expect(fakePrisma.metricDefinition.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          name: 'http.errors.total',
-          type: 'COUNTER',
-        }),
-      }),
+    expect(getMetricNames()).toContain('http.errors.total');
+    expect(getStoredMetricIds()).toContain('id-http.errors.total');
+
+    const errorMetric = fakePrisma.metricDataPoint.create.mock.calls.find(
+      ([args]) => args.data.metricId === 'id-http.errors.total',
     );
 
-    expect(fakePrisma.metricDataPoint.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          metricId: 'id-http.errors.total',
-          organizationId: 'org-1',
-        }),
-      }),
-    );
+    expect(errorMetric?.[0].data.organizationId).toBe('org-1');
   });
 
   it('should not store an error metric for HTTP 404', async () => {
     await service.extractAndStoreMetrics(buildPayload(404), 'org-1');
 
-    // Confirm the request was processed.
-    expect(fakePrisma.metricDefinition.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          name: 'http.requests.total',
-          type: 'COUNTER',
-        }),
-      }),
-    );
+    expect(getMetricNames()).toContain('http.requests.total');
+    expect(getStoredMetricIds()).toContain('id-http.requests.total');
 
-    expect(fakePrisma.metricDataPoint.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          metricId: 'id-http.requests.total',
-          organizationId: 'org-1',
-        }),
-      }),
-    );
-
-    // Confirm no error metric was created.
-    expect(fakePrisma.metricDefinition.create).not.toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          name: 'http.errors.total',
-        }),
-      }),
-    );
+    expect(getMetricNames()).not.toContain('http.errors.total');
   });
 
   it('should preserve millisecond precision for large nanosecond timestamps', async () => {
@@ -136,20 +165,12 @@ describe('MetricsService', () => {
       'org-1',
     );
 
-    const durationPoint =
-      fakePrisma.metricDataPoint.create.mock.calls.find(
-        (call) =>
-          call[0].data.metricId === 'id-http.request.duration',
-      );
+    const durationPoint = fakePrisma.metricDataPoint.create.mock.calls.find(
+      ([args]) => args.data.metricId === 'id-http.request.duration',
+    );
 
     expect(durationPoint).toBeDefined();
-
-    // Duration should be 1000 milliseconds.
-    expect(durationPoint[0].data.value).toBe(1000);
-
-    // BigInt division should preserve the exact millisecond timestamp.
-    expect(durationPoint[0].data.timestamp.getTime()).toBe(
-      1700000001122,
-    );
+    expect(durationPoint?.[0].data.value).toBe(1000);
+    expect(durationPoint?.[0].data.timestamp.getTime()).toBe(1700000001122);
   });
 });

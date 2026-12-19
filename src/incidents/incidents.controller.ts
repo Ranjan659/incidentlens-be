@@ -37,16 +37,23 @@ export class IncidentsController {
 
   @Patch(':id/status')
   updateStatus(
-    @Param('id') id:string,
+    @Param('id') id: string,
     @Query('organizationId') organizationId: string,
-    @Body() body: { status: 'INVESTIGATING' | 'MITIGATED' | 'RESOLVED' | 'POST_MORTEM'; actor?: string },
+    @Body()
+    body: {
+      status: 'INVESTIGATING' | 'MITIGATED' | 'RESOLVED' | 'POST_MORTEM';
+      actor?: string;
+    },
   ) {
-    if(!organizationId){
-        throw new Error('OrganizationId query parameter is required');
+    if (!organizationId) {
+      throw new Error('OrganizationId query parameter is required');
     }
 
-        return this.incidentsService.updateStatus(id, organizationId, body.status, body.actor|| 'system')
-
+    return this.incidentsService.updateStatus(
+      id,
+      organizationId,
+      body.status,
+      body.actor || 'system',
+    );
   }
-  
 }

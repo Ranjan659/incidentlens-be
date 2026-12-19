@@ -26,7 +26,7 @@ export class MetricsQueryService {
     const metric = await this.prisma.metricDefinition.findUnique({
       where: { name: params.metricName },
     });
-    
+
     console.log('🔍 [MetricsQuery] Found metric definition:', metric?.id);
 
     if (!metric) {
@@ -46,7 +46,10 @@ export class MetricsQueryService {
       orderBy: { timestamp: 'asc' },
     });
 
-    console.log('🔍 [MetricsQuery] Found dataPoints WITH time filter:', dataPoints.length);
+    console.log(
+      '🔍 [MetricsQuery] Found dataPoints WITH time filter:',
+      dataPoints.length,
+    );
 
     // 2. If 0, try WITHOUT time filter to see what's actually in the DB
     if (dataPoints.length === 0) {
@@ -58,16 +61,33 @@ export class MetricsQueryService {
         take: 3,
         orderBy: { timestamp: 'desc' },
       });
-      
-      console.log('🔍 [MetricsQuery] Found dataPoints WITHOUT time filter:', allDataPoints.length);
+
+      console.log(
+        '🔍 [MetricsQuery] Found dataPoints WITHOUT time filter:',
+        allDataPoints.length,
+      );
       if (allDataPoints.length > 0) {
-        console.log('🔍 [MetricsQuery] Latest DB timestamp:', allDataPoints[0].timestamp.toISOString());
-        console.log('🔍 [MetricsQuery] DB organizationId:', JSON.stringify(allDataPoints[0].organizationId));
+        console.log(
+          '🔍 [MetricsQuery] Latest DB timestamp:',
+          allDataPoints[0].timestamp.toISOString(),
+        );
+        console.log(
+          '🔍 [MetricsQuery] DB organizationId:',
+          JSON.stringify(allDataPoints[0].organizationId),
+        );
       }
     }
 
     if (dataPoints.length === 0) {
-      return { p50: null, p95: null, p99: null, count: 0, min: null, max: null, avg: null };
+      return {
+        p50: null,
+        p95: null,
+        p99: null,
+        count: 0,
+        min: null,
+        max: null,
+        avg: null,
+      };
     }
 
     const values = dataPoints.map((dp) => dp.value).sort((a, b) => a - b);

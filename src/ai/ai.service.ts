@@ -7,6 +7,18 @@ import { AiHypothesisSchema, AiHypothesis } from './dto/ai-schema.dto';
 import { PostMortemSchema, PostMortem } from './dto/post-mortem-schema.dto';
 import { MetricsQueryService } from 'src/metrics/metrics-query.service';
 
+interface TimelineEvent {
+  createdAt: Date | string;
+  type: string;
+  actor: string;
+  message: string;
+  metadata?: unknown;
+}
+
+function formatEventDate(date: Date | string): string {
+  return date instanceof Date ? date.toISOString() : date;
+}
+
 @Injectable()
 export class AiService {
   private openai: OpenAI;
@@ -27,13 +39,12 @@ export class AiService {
 
   async generateHypothesis(
     incidentTitle: string,
-    timelineEvents: any[],
+    timelineEvents: TimelineEvent[],
     organizationId: string,
   ): Promise<AiHypothesis> {
     // 1. Fetch current metrics for context
     const endTime = new Date();
     const startTime = new Date(endTime.getTime() - 24 * 60 * 60 * 1000); // <-- CHANGED: Last 24 hours
-
 
     const [latencyMetrics, errorRateMetrics] = await Promise.all([
       this.metricsQueryService
@@ -55,10 +66,11 @@ export class AiService {
     ]);
 
     // 2. Format metrics into a readable string for the AI
-   let metricsContext = 'No recent metrics available in the last 24 hours.';
+    let metricsContext = 'No recent metrics available in the last 24 hours.';
 
     const hasLatencyMetrics = latencyMetrics && latencyMetrics.count > 0;
-    const hasErrorMetrics = errorRateMetrics && errorRateMetrics.totalRequests > 0;
+    const hasErrorMetrics =
+      errorRateMetrics && errorRateMetrics.totalRequests > 0;
 
     if (hasLatencyMetrics || hasErrorMetrics) {
       metricsContext = `
@@ -74,7 +86,7 @@ RECENT METRICS (Last 24 Hours):
     const formattedTimeline = timelineEvents
       .map(
         (e) =>
-          `[${e.createdAt}] ${e.type} by ${e.actor}: ${e.message}${
+          `[${formatEventDate(e.createdAt)}] ${e.type} by ${e.actor}: ${e.message}${
             e.metadata ? ` (Metadata: ${JSON.stringify(e.metadata)})` : ''
           }`,
       )
@@ -148,34 +160,41 @@ ${formattedTimeline}`,
     }
   }
 
-    async generatePostMortem(
+  async generatePostMortem(
     incidentTitle: string,
     organizationId: string,
-    timelineEvents: any[],
+    timelineEvents: TimelineEvent[],
   ): Promise<PostMortem> {
     const endTime = new Date();
     const startTime = new Date(endTime.getTime() - 24 * 60 * 60 * 1000);
 
     const [latencyMetrics, errorRateMetrics] = await Promise.all([
-      this.metricsQueryService.calculatePercentiles({
-        metricName: 'http.request.duration',
-        organizationId,
-        startTime,
-        endTime,
-      }).catch(() => null),
-      this.metricsQueryService.calculateErrorRate({
-        organizationId,
-        startTime,
-        endTime,
-      }).catch(() => null),
+      this.metricsQueryService
+        .calculatePercentiles({
+          metricName: 'http.request.duration',
+          organizationId,
+          startTime,
+          endTime,
+        })
+        .catch(() => null),
+      this.metricsQueryService
+        .calculateErrorRate({
+          organizationId,
+          startTime,
+          endTime,
+        })
+        .catch(() => null),
     ]);
 
-    const metricsContext = latencyMetrics?.count 
+    const metricsContext = latencyMetrics?.count
       ? `Peak Error Rate: ${errorRateMetrics?.errorRate ?? 0}%. Peak p95 Latency: ${latencyMetrics.p95}ms.`
       : 'No quantitative metrics available.';
 
     const formattedTimeline = timelineEvents
-      .map((e) => `[${e.createdAt}] [${e.type}] ${e.actor}: ${e.message}`)
+      .map(
+        (e) =>
+          `[${formatEventDate(e.createdAt)}] [${e.type}] ${e.actor}: ${e.message}`,
+      )
       .join('\n');
 
     const systemPrompt = `You are an expert Site Reliability Engineer writing a formal, blameless Post-Mortem document.
@@ -186,12 +205,14 @@ RULES:
 4. Return ONLY valid JSON matching the provided schema.`;
 
     const response = await this.openai.beta.chat.completions.parse({
-      model: this.configService.get('OPENROUTER_MODEL', { infer: true }) || 'dots-studio/dots-3-note-preview:free',
+      model:
+        this.configService.get('OPENROUTER_MODEL', { infer: true }) ||
+        'dots-studio/dots-3-note-preview:free',
       messages: [
         { role: 'system', content: systemPrompt },
-        { 
-          role: 'user', 
-          content: `Incident: ${incidentTitle}\n\nMetrics Context: ${metricsContext}\n\nTimeline Evidence:\n${formattedTimeline}` 
+        {
+          role: 'user',
+          content: `Incident: ${incidentTitle}\n\nMetrics Context: ${metricsContext}\n\nTimeline Evidence:\n${formattedTimeline}`,
         },
       ],
       response_format: zodResponseFormat(PostMortemSchema, 'post_mortem'),

@@ -10,8 +10,8 @@ export class WarroomService {
       this.rooms.set(incidentId, new Set());
     }
     this.rooms.get(incidentId)!.add(peerId);
-    return Array.from(this.rooms.get(incidentId)!); 
-}
+    return Array.from(this.rooms.get(incidentId)!);
+  }
 
   unregister(incidentId: string, peerId: string): void {
     const room = this.rooms.get(incidentId);
