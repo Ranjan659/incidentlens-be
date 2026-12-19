@@ -1,106 +1,161 @@
 import {
   Injectable,
-  Inject,
   OnModuleInit,
   OnModuleDestroy,
+  Logger,
 } from '@nestjs/common';
-import { ClientKafka } from '@nestjs/microservices';
+
 import { Kafka, Admin, Consumer, Producer } from 'kafkajs';
-import { PrismaService } from 'src/prisma/prisma.service';
+
 import { CorrelationService } from '../correlation/correlation.service';
+import { OtelTracePayload } from '../common/interfaces/otel.interface';
+import { isOtelTracePayload } from './otlp-validator';
 
 @Injectable()
 export class TelemetryService implements OnModuleInit, OnModuleDestroy {
-  private admin: Admin;
-  private consumer: Consumer;
-  private producer: Producer;
-  constructor(private readonly correlationService: CorrelationService) {
-    // Initialize a dedicated Admin Client for topic management
+  private readonly logger = new Logger(TelemetryService.name);
 
+  private readonly admin: Admin;
+  private readonly consumer: Consumer;
+  private readonly producer: Producer;
+
+  private readonly topic = 'telemetry.events';
+
+  constructor(private readonly correlationService: CorrelationService) {
     const kafka = new Kafka({
       brokers: [process.env.KAFKA_BROKERS || 'localhost:9092'],
     });
+
     this.admin = kafka.admin();
-    this.consumer = kafka.consumer({groupId: 'incidentlens-telemetry-consumer'});
-    this.producer = kafka.producer()
+
+    this.consumer = kafka.consumer({
+      groupId: 'incidentlens-telemetry-consumer',
+    });
+
+    this.producer = kafka.producer();
   }
 
-  async onModuleInit() {
-    // 1. Connect Admin and ensure topic exists
-    await this.admin.connect();
-    await this.ensureTopicExists('telemetry.events');
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.admin.connect();
 
-    // 2. Connect Producer and Consumer
-    await this.producer.connect();
-    await this.consumer.connect();
+      await this.ensureTopicExists(this.topic);
 
-    // 3. Subscribe to the topic
-    await this.consumer.subscribe({ topic: 'telemetry.events', fromBeginning: false });
+      await this.producer.connect();
 
-    // 4. Start consuming messages
-    await this.consumer.run({
-        eachMessage: async({message})=>{
-            const value = message.value?.toString();
-            if(value){
-                try{
-                    const data = JSON.parse(value);
-                    console.log('✅ Kafka Consumer received telemetry events', data);
-                    await this.processTelemetryEvent(data)
-                }catch(err){
-                    console.error('❌ Failed to parse Kafka message', err)
-                }
+      await this.consumer.connect();
+
+      await this.consumer.subscribe({
+        topic: this.topic,
+        fromBeginning: false,
+      });
+
+      await this.consumer.run({
+        eachMessage: async ({ message }) => {
+          const rawValue = message.value?.toString();
+
+          if (!rawValue) {
+            this.logger.warn('Received empty Kafka telemetry message');
+            return;
+          }
+
+          try {
+            const parsed: unknown = JSON.parse(rawValue);
+
+            if (!isOtelTracePayload(parsed)) {
+              this.logger.warn('Rejected invalid OTLP telemetry payload');
+              return;
             }
-        }
-    })
-    
 
-   console.log('✅ Kafka connected, topic verified, and consumer running');
+            await this.processTelemetryEvent(parsed);
+
+            this.logger.log('Telemetry event processed successfully');
+          } catch (error) {
+            this.logger.error(
+              'Failed to process Kafka telemetry message',
+              error instanceof Error ? error.stack : String(error),
+            );
+          }
+        },
+      });
+
+      this.logger.log('Kafka connected, topic verified, and consumer running');
+    } catch (error) {
+      this.logger.error(
+        'Kafka initialization failed',
+        error instanceof Error ? error.stack : String(error),
+      );
+
+      throw error;
+    }
   }
 
-  async onModuleDestroy() {
-    // Graceful shutdown
-    await this.producer.disconnect();
-    await this.consumer.disconnect();
-    await this.admin.disconnect();
+  async onModuleDestroy(): Promise<void> {
+    const results = await Promise.allSettled([
+      this.consumer.disconnect(),
+      this.producer.disconnect(),
+      this.admin.disconnect(),
+    ]);
+
+    results.forEach((result) => {
+      if (result.status === 'rejected') {
+        this.logger.error(
+          'Failed to disconnect Kafka resource',
+          String(result.reason),
+        );
+      }
+    });
+
+    this.logger.log('Kafka resources disconnected');
   }
 
-  private async ensureTopicExists(topicName: string) {
+  private async ensureTopicExists(topicName: string): Promise<void> {
     try {
       const existingTopics = await this.admin.listTopics();
+
       if (!existingTopics.includes(topicName)) {
-        console.log(`⚠️ Topic ${topicName}' not found. Creating...`);
         await this.admin.createTopics({
           topics: [
             {
               topic: topicName,
-              numPartitions: 1, // 1 partition is fine for local dev/MVP
-              replicationFactor: 1, // 1 replica is fine for single-node local Kafka
+              numPartitions: 1,
+              replicationFactor: 1,
             },
           ],
         });
-        console.log(`✅ Topic '${topicName}' created successfully`);
+
+        this.logger.log(`Topic '${topicName}' created successfully`);
       } else {
-        console.log(`✅ Topic '${topicName}' already exists`);
+        this.logger.log(`Topic '${topicName}' already exists`);
       }
     } catch (error) {
-      console.error(`❌ Failed to manage topic '${topicName}':`, error);
-      throw error; // Fail fast if we can't ensure our dependencies
+      this.logger.error(
+        `Failed to manage topic '${topicName}'`,
+        error instanceof Error ? error.stack : String(error),
+      );
+
+      throw error;
     }
   }
 
-  async emitTelemetryEvent(payload: any) {
-    // Native producer send (no RxJS traps)
+  async emitTelemetryEvent(payload: OtelTracePayload): Promise<void> {
+    if (!isOtelTracePayload(payload)) {
+      throw new Error('Invalid OTLP telemetry payload');
+    }
+
     await this.producer.send({
-      topic: 'telemetry.events',
-      messages: [{ value: JSON.stringify(payload) }],
+      topic: this.topic,
+      messages: [
+        {
+          value: JSON.stringify(payload),
+        },
+      ],
     });
-    console.log('✅ Producer: Message successfully sent to Kafka');
+
+    this.logger.log('Producer: Telemetry message sent to Kafka');
   }
 
-async processTelemetryEvent(data: any) {
-    // Future: correlation logic goes here
-
+  async processTelemetryEvent(data: OtelTracePayload): Promise<void> {
     await this.correlationService.processTelemetry(data);
   }
-
 }
