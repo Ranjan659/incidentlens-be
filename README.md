@@ -494,7 +494,7 @@ Contributions are welcome!
 
 ## 📄 License
 
-Distributed under the MIT License. See [`LICENSE`](./LICENSE) for details.
+IncidentLens is licensed under the [MIT License](./LICENSE).
 
 ---
 
