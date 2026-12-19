@@ -1,4 +1,22 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: incidentlens-postgres
+    environment:
+      POSTGRES_USER: incidentlens
+      POSTGRES_PASSWORD: incidentlens
+      POSTGRES_DB: incidentlens
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U incidentlens -d incidentlens"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   kafka:
     image: apache/kafka:3.8.1
     container_name: incidentlens-kafka
@@ -73,6 +91,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  postgres_data:
   kafka-data:
   prometheus_data:
   grafana_data:
